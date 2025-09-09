@@ -1,0 +1,88 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  username     String    @unique
+  passwordHash String
+  name         String?
+  bio          String?   @db.VarChar(160)
+  avatarUrl    String?
+  verifiedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  followers    Follows[] @relation("followers")
+  following    Follows[] @relation("following")
+  posts        Post[]
+  messagesSent Message[] @relation("messagesSent")
+  messagesRecv Message[] @relation("messagesRecv")
+}
+
+model Follows {
+  id           String @id @default(cuid())
+  follower     User   @relation("following", fields: [followerId], references: [id])
+  followerId   String
+  following    User   @relation("followers", fields: [followingId], references: [id])
+  followingId  String
+  @@unique([followerId, followingId])
+}
+
+model Post {
+  id        String   @id @default(cuid())
+  author    User     @relation(fields: [authorId], references: [id])
+  authorId  String
+  imageUrl  String
+  caption   String?  @db.VarChar(2200)
+  createdAt DateTime @default(now())
+  likes     Like[]
+  comments  Comment[]
+}
+
+model Like {
+  id       String @id @default(cuid())
+  user     User   @relation(fields: [userId], references: [id])
+  userId   String
+  post     Post   @relation(fields: [postId], references: [id])
+  postId   String
+  @@unique([userId, postId])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  post      Post     @relation(fields: [postId], references: [id])
+  postId    String
+  text      String   @db.VarChar(500)
+  createdAt DateTime @default(now())
+}
+
+model Conversation {
+  id        String    @id @default(cuid())
+  userA     User      @relation(fields: [userAId], references: [id])
+  userAId   String
+  userB     User      @relation(fields: [userBId], references: [id])
+  userBId   String
+  messages  Message[]
+  @@unique([userAId, userBId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversation   Conversation @relation(fields: [conversationId], references: [id])
+  conversationId String
+  sender         User         @relation("messagesSent", fields: [senderId], references: [id])
+  senderId       String
+  recipient      User         @relation("messagesRecv", fields: [recipientId], references: [id])
+  recipientId    String
+  body           String?      @db.VarChar(5000)
+  imageUrl       String?
+  createdAt      DateTime     @default(now())
+  readAt         DateTime?
+}
